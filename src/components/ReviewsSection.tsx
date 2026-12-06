@@ -39,7 +39,16 @@ export function ReviewsSection({ projectName }: ReviewsSectionProps) {
             category: (d.category as 'Excellent' | 'Good' | 'Average' | 'Needs Improvement') || 'Good',
             comment: typeof d.comment === 'string' ? d.comment : '',
             visitorName: typeof d.visitorName === 'string' ? d.visitorName : 'Anonymous Visitor',
-            createdAt: d.createdAt?.toDate ? d.createdAt.toDate() : new Date(),
+            createdAt: (() => {
+              const raw = d.createdAt;
+              if (raw && typeof raw.toDate === 'function') return raw.toDate();
+              if (raw instanceof Date) return raw;
+              if (typeof raw === 'string' || typeof raw === 'number') {
+                const parsed = new Date(raw);
+                if (!Number.isNaN(parsed.getTime())) return parsed;
+              }
+              return new Date();
+            })(),
           };
         });
         if (active) setReviews(data);

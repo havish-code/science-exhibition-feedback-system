@@ -269,6 +269,62 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["totalCount", "behaviourSum", "projectSum", "behaviourCounts", "projectCounts", "updatedAt"]
+    },
+    "PublicReview": {
+      "title": "PublicReview",
+      "description": "A single public customer review displayed on the visitor feedback page (e-commerce style).",
+      "type": "object",
+      "properties": {
+        "reviewId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique review reference ID matching the document ID."
+        },
+        "feedbackId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference to the parent feedback document ID."
+        },
+        "behaviourRating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Students Behaviour star rating from 1 to 5."
+        },
+        "projectRating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Project Review star rating from 1 to 5."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Excellent", "Good", "Average", "Needs Improvement"],
+          "description": "Overall impression category."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500,
+          "description": "Sanitized written review comment."
+        },
+        "visitorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional visitor display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the review was created."
+        }
+      },
+      "required": ["reviewId", "feedbackId", "behaviourRating", "projectRating", "category", "comment", "visitorName", "createdAt"]
     }
   },
   "firestore": {
@@ -295,6 +351,10 @@
     "/stats/ratings": {
       "schema": { "$ref": "#/entities/PublicRatingStats" },
       "description": "Public zero-PII aggregate counts for live bar graphs; visitor updates constrained to exact +1 increments."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PublicReview" },
+      "description": "Public customer reviews (e-commerce style); publicly readable, visitor-creatable, admin-deletable."
     }
   }
 }

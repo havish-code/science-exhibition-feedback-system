@@ -430,3 +430,143 @@ test('Public /stats/ratings allows exact +1 visitor increments and rejects tampe
   );
   assert.equal(shifted, 'PERMISSION_DENIED');
 });
+
+// Reviews Collection Security Tests
+
+test('Reviews: Public visitors can list and get reviews', () => {
+  const rules = loadRules();
+  const reviewsBlock = rules.slice(rules.indexOf('match /reviews/{reviewId}'));
+  assert.ok(reviewsBlock.includes('allow get: if true;'));
+  assert.ok(reviewsBlock.includes('allow list: if true;'));
+});
+
+test('Reviews: Valid visitor review creation is allowed', () => {
+  const result = simulateReviewCreate('EXH-2026-REV01', {
+    reviewId: 'EXH-2026-REV01',
+    feedbackId: 'EXH-2026-FB01',
+    behaviourRating: 5,
+    projectRating: 4,
+    category: 'Excellent',
+    comment: 'Great project!',
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(result, 'ALLOW');
+});
+
+test('Reviews: Invalid rating is rejected', () => {
+  const badRating = simulateReviewCreate('EXH-2026-REV02', {
+    reviewId: 'EXH-2026-REV02',
+    feedbackId: 'EXH-2026-FB02',
+    behaviourRating: 99,
+    projectRating: 4,
+    category: 'Excellent',
+    comment: 'Great project!',
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(badRating, 'PERMISSION_DENIED');
+});
+
+test('Reviews: Invalid category is rejected', () => {
+  const badCategory = simulateReviewCreate('EXH-2026-REV03', {
+    reviewId: 'EXH-2026-REV03',
+    feedbackId: 'EXH-2026-FB03',
+    behaviourRating: 5,
+    projectRating: 4,
+    category: 'Hacked',
+    comment: 'Great project!',
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(badCategory, 'PERMISSION_DENIED');
+});
+
+test('Reviews: Oversized comment is rejected', () => {
+  const hugeComment = simulateReviewCreate('EXH-2026-REV04', {
+    reviewId: 'EXH-2026-REV04',
+    feedbackId: 'EXH-2026-FB04',
+    behaviourRating: 5,
+    projectRating: 5,
+    category: 'Excellent',
+    comment: 'A'.repeat(1501),
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(hugeComment, 'PERMISSION_DENIED');
+});
+
+test('Reviews: Poisoned document ID is rejected', () => {
+  const badId = simulateReviewCreate('bad$$id!@#', {
+    reviewId: 'bad$$id!@#',
+    feedbackId: 'EXH-2026-FB05',
+    behaviourRating: 5,
+    projectRating: 5,
+    category: 'Excellent',
+    comment: 'Valid comment',
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(badId, 'PERMISSION_DENIED');
+});
+
+test('Reviews: Forged timestamp is rejected', () => {
+  const forgedTime = simulateReviewCreate('EXH-2026-REV05', {
+    reviewId: 'EXH-2026-REV05',
+    feedbackId: 'EXH-2026-FB06',
+    behaviourRating: 5,
+    projectRating: 5,
+    category: 'Excellent',
+    comment: 'Valid comment',
+    visitorName: 'Alice',
+    createdAt: '2020-01-01T00:00:00Z',
+  });
+  assert.equal(forgedTime, 'PERMISSION_DENIED');
+});
+
+test('Reviews: Empty comment is rejected', () => {
+  const emptyComment = simulateReviewCreate('EXH-2026-REV06', {
+    reviewId: 'EXH-2026-REV06',
+    feedbackId: 'EXH-2026-FB07',
+    behaviourRating: 5,
+    projectRating: 5,
+    category: 'Excellent',
+    comment: '',
+    visitorName: 'Alice',
+    createdAt: SERVER_TIME,
+  });
+  assert.equal(emptyComment, 'PERMISSION_DENIED');
+});
+
+function simulateReviewCreate(
+  reviewId: string,
+  data: Record<string, unknown>,
+): 'ALLOW' | 'PERMISSION_DENIED' {
+  if (typeof reviewId !== 'string' || reviewId.length < 6 || reviewId.length > 64 || !ID_REGEX.test(reviewId)) {
+    return 'PERMISSION_DENIED';
+  }
+  const required = [
+    'reviewId',
+    'feedbackId',
+    'behaviourRating',
+    'projectRating',
+    'category',
+    'comment',
+    'visitorName',
+    'createdAt',
+  ];
+  const keys = Object.keys(data);
+  if (!required.every((k) => keys.includes(k))) return 'PERMISSION_DENIED';
+  if (!keys.every((k) => required.includes(k))) return 'PERMISSION_DENIED';
+
+  if (data.reviewId !== reviewId) return 'PERMISSION_DENIED';
+  if (typeof data.feedbackId !== 'string' || data.feedbackId.length < 1 || data.feedbackId.length > 64) return 'PERMISSION_DENIED';
+  if (typeof data.behaviourRating !== 'number' || !Number.isInteger(data.behaviourRating) || data.behaviourRating < 1 || data.behaviourRating > 5) return 'PERMISSION_DENIED';
+  if (typeof data.projectRating !== 'number' || !Number.isInteger(data.projectRating) || data.projectRating < 1 || data.projectRating > 5) return 'PERMISSION_DENIED';
+  if (typeof data.category !== 'string' || !VALID_CATEGORIES.has(data.category)) return 'PERMISSION_DENIED';
+  if (typeof data.comment !== 'string' || data.comment.length < 1 || data.comment.length > 1500) return 'PERMISSION_DENIED';
+  if (typeof data.visitorName !== 'string' || data.visitorName.length > 80) return 'PERMISSION_DENIED';
+  if (data.createdAt !== SERVER_TIME) return 'PERMISSION_DENIED';
+
+  return 'ALLOW';
+}
