@@ -62,7 +62,7 @@ const PUBLIC_STATS_EVENT = 'science-expo-stats-updated';
 const PUBLIC_STATS_CHANNEL = 'science_expo_stats_channel_v1';
 const BOOTSTRAP_ADMIN_EMAIL = 'dhwanimanan@gmail.com';
 const PRIMARY_FORMSUBMIT_EMAIL = DEFAULT_NOTIFICATION_EMAILS[0];
-const SECONDARY_CC_EMAIL = DEFAULT_NOTIFICATION_EMAILS[1];
+const SECONDARY_CC_EMAIL = '';
 
 const LEGACY_DUAL_RATING_PREFIX = /^\[Behaviour:\s*([1-5])\/5\s*\|\s*Project:\s*([1-5])\/5\]\s*\n?/;
 
@@ -484,11 +484,24 @@ async function parseFormSubmitResponse(response: Response): Promise<{ ok: boolea
   return { ok: false, needsActivation, message };
 }
 
-const EMAIL_MAX_RETRIES = 3;
-const EMAIL_RETRY_BASE_DELAY_MS = 1500;
+const EMAIL_MAX_RETRIES = 2;
+const EMAIL_RETRY_BASE_DELAY_MS = 1000;
+const EMAIL_FETCH_TIMEOUT_MS = 10000;
 
 function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number = EMAIL_FETCH_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => {
+    clearTimeout(timeoutId);
+  });
 }
 
 async function attemptFormSubmit(
@@ -499,7 +512,7 @@ async function attemptFormSubmit(
 ): Promise<{ ok: boolean; needsActivation: boolean; message: string }> {
   // Strategy A: JSON summary POST (most reliable — no attachment parsing issues)
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -549,7 +562,7 @@ async function attemptFormSubmitWithAttachment(
     }
     formData.append('attachment', screenshot.blob, screenshot.fileName);
 
-    const response = await fetch(endpoint, {
+    const response = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -631,7 +644,6 @@ async function sendFormSubmitWithRetry(
   const subject = `New Exhibition Review (Behaviour ${payload.behaviourRating}★ | Project ${payload.projectRating}★) — ${payload.schoolName}`;
 
   const fields: Record<string, string> = {
-    _cc: SECONDARY_CC_EMAIL,
     _template: 'table',
     _captcha: 'false',
     _subject: subject,
@@ -647,6 +659,10 @@ async function sendFormSubmitWithRetry(
     'Live Bar Graph Standings': `Total: ${totalCount} | Behaviour Avg: ${behaviourAvg}/5 | Project Avg: ${projectAvg}/5`,
     'Submitted At (IST)': istTimestamp,
   };
+
+  if (SECONDARY_CC_EMAIL) {
+    fields._cc = SECONDARY_CC_EMAIL;
+  }
 
   let lastError = '';
   let lastNeedsActivation = false;
@@ -722,8 +738,8 @@ async function sendFormSubmitReviewEmail(payload: {
  * 1. Validates, sanitizes, checks honeypot & duplicate/rate-limit guard.
  * 2. Persists to Firebase Firestore `/feedback/{feedbackId}` FIRST.
  * 3. Updates live public aggregate counts in `/stats/ratings` + local live stats.
- * 4. Generates the PNG Review Screenshot & emails both akshatsrivastava472@gmail.com
- *    and rasmitac4@gmail.com (and EmailJS if configured).
+ * 4. Generates the PNG Review Screenshot & emails havishtrivedi12@gmail.com
+ *    (and EmailJS if configured).
  * 5. Records one-time delivery receipt in `/emailReceipts/{feedbackId}`.
  */
 export async function submitVisitorFeedback(
@@ -860,7 +876,7 @@ export async function submitVisitorFeedback(
     emailError = formSubmitResult.errorMessage;
     emailNeedsActivation = formSubmitResult.needsActivation;
     emailMessage = formSubmitResult.needsActivation
-      ? `Your feedback is saved! FormSubmit sent a one-time "Activate Form" link to ${PRIMARY_FORMSUBMIT_EMAIL} — click Activate Form once in that inbox so review screenshots and summaries arrive automatically at both ${PRIMARY_FORMSUBMIT_EMAIL} and ${SECONDARY_CC_EMAIL}.`
+      ? `Your feedback is saved! FormSubmit sent a one-time "Activate Form" link to ${PRIMARY_FORMSUBMIT_EMAIL} — click Activate Form once in that inbox so review screenshots and summaries arrive automatically at ${PRIMARY_FORMSUBMIT_EMAIL}.`
       : 'Your feedback has been safely saved in the database. Automatic email notification could not be confirmed right now.';
   }
 
@@ -1088,7 +1104,7 @@ export async function fetchAdminDashboardData(): Promise<{
 
 /**
  * Retries sending notification (with Review Screenshot & Summary) via EmailJS or FormSubmit
- * to both akshatsrivastava472@gmail.com and rasmitac4@gmail.com.
+ * to havishtrivedi12@gmail.com.
  */
 export async function retryFeedbackEmail(
   record: FeedbackRecord,
@@ -1186,7 +1202,7 @@ export async function retryFeedbackEmail(
 
 /**
  * Sends a real test email through EmailJS or FormSubmit so the Science Teacher can verify
- * delivery to both akshatsrivastava472@gmail.com and rasmitac4@gmail.com.
+ * delivery to havishtrivedi12@gmail.com.
  */
 export async function sendTestTeacherEmail(
   publicSettings: ExhibitionSettings,
@@ -1264,7 +1280,7 @@ export async function sendTestTeacherEmail(
     );
   }
 
-  return `Test review screenshot & summary sent to ${PRIMARY_FORMSUBMIT_EMAIL} and CC ${SECONDARY_CC_EMAIL}.`;
+  return `Test review screenshot & summary sent to ${PRIMARY_FORMSUBMIT_EMAIL}.`;
 }
 
 /**

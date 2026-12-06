@@ -206,8 +206,7 @@ export function AdminSettingsPanel({
               <h2 className="text-base font-bold text-[#0B1528]">Email Notification Setup</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Automatically sends review screenshots and summaries to{' '}
-                <span className="font-mono text-slate-700">akshatsrivastava472@gmail.com</span> and{' '}
-                <span className="font-mono text-slate-700">rasmitac4@gmail.com</span> (plus optional EmailJS).
+                <span className="font-mono text-slate-700">havishtrivedi12@gmail.com</span> (plus optional EmailJS).
               </p>
             </div>
             <span

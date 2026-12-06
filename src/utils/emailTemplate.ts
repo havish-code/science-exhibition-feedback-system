@@ -6,8 +6,7 @@ import type {
 import { formatSubmissionDate } from './analytics';
 
 export const DEFAULT_NOTIFICATION_EMAILS = [
-  'akshatsrivastava472@gmail.com',
-  'rasmitac4@gmail.com',
+  'havishtrivedi12@gmail.com',
 ] as const;
 
 export interface EmailJsResolvedConfig {

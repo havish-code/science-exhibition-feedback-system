@@ -35,14 +35,13 @@ test('resolveEmailJsConfig ignores placeholder strings and resolves real credent
   assert.equal(configured.teacherEmail, 'science.teacher@school.edu');
 });
 
-test('buildNotificationRecipientList always includes akshatsrivastava472@gmail.com and rasmitac4@gmail.com without duplicates', () => {
-  const list = buildNotificationRecipientList('akshatsrivastava472@gmail.com');
-  assert.deepEqual(list, ['akshatsrivastava472@gmail.com', 'rasmitac4@gmail.com']);
+test('buildNotificationRecipientList always includes havishtrivedi12@gmail.com without duplicates', () => {
+  const list = buildNotificationRecipientList('havishtrivedi12@gmail.com');
+  assert.deepEqual(list, ['havishtrivedi12@gmail.com']);
 
   const extraList = buildNotificationRecipientList('teacher@school.edu');
   assert.deepEqual(extraList, [
-    'akshatsrivastava472@gmail.com',
-    'rasmitac4@gmail.com',
+    'havishtrivedi12@gmail.com',
     'teacher@school.edu',
   ]);
 });
@@ -70,8 +69,7 @@ test('buildEmailJsParams populates dual rating fields and review summary', () =>
   assert.equal(params.project_stars_visual, '★★★★☆');
   assert.equal(params.feedback_category, 'Good');
   assert.equal(params.feedback_id, 'EXH-2026-XY123456');
-  assert.ok(params.to_email.includes('akshatsrivastava472@gmail.com'));
-  assert.ok(params.to_email.includes('rasmitac4@gmail.com'));
+  assert.ok(params.to_email.includes('havishtrivedi12@gmail.com'));
   assert.ok(params.review_summary.includes('Students Behaviour: 5/5'));
   assert.ok(params.review_summary.includes('Project Review: 4/5'));
 });

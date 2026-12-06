@@ -14,15 +14,12 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
-  readLocalPublicRatingStats,
   submitVisitorFeedback,
-  subscribeToPublicRatingStats,
 } from '../services/feedbackService';
 import {
   FEEDBACK_CATEGORIES,
   type ExhibitionSettings,
   type FeedbackCategory,
-  type PublicRatingStats,
   type SubmissionResult,
 } from '../types/feedback';
 import { formatSubmissionDate } from '../utils/analytics';
@@ -31,8 +28,6 @@ import {
   validateFeedbackInput,
   type ValidationErrors,
 } from '../utils/feedbackValidation';
-import { LiveRatingGraphs } from './LiveRatingGraphs';
-import { ReviewsSection } from './ReviewsSection';
 
 const HERO_IMAGE_PATH = '/src/assets/images/science_exhibition_hero_1796467296714.jpg';
 
@@ -83,15 +78,6 @@ export function VisitorFeedbackView({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [receipt, setReceipt] = useState<SubmissionResult | null>(null);
   const [imageFailed, setImageFailed] = useState<boolean>(false);
-
-  const [liveStats, setLiveStats] = useState<PublicRatingStats>(readLocalPublicRatingStats);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToPublicRatingStats((nextStats) => {
-      setLiveStats(nextStats);
-    });
-    return unsubscribe;
-  }, []);
 
   const activeBehaviour = hoverBehaviour || behaviourRating;
   const activeProject = hoverProject || projectRating;
@@ -706,12 +692,6 @@ export function VisitorFeedbackView({
           )}
         </section>
       </div>
-
-      {/* Bottom Full-Width Section: Live Auto-Updating Dual Bar Graphs visible to everyone */}
-      <LiveRatingGraphs stats={liveStats} />
-
-      {/* Public Customer Reviews (e-commerce style) */}
-      <ReviewsSection projectName={settings.projectName} />
     </main>
   );
 }

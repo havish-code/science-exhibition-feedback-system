@@ -65,28 +65,25 @@ const EMPTY_STATS: PublicRatingStats = {
   updatedAt: null,
 };
 
-test('emailPipeline: both configured recipient addresses are present in DEFAULT_NOTIFICATION_EMAILS', () => {
-  assert.ok(DEFAULT_NOTIFICATION_EMAILS.includes('akshatsrivastava472@gmail.com'));
-  assert.ok(DEFAULT_NOTIFICATION_EMAILS.includes('rasmitac4@gmail.com'));
-  assert.equal(DEFAULT_NOTIFICATION_EMAILS.length, 2);
+test('emailPipeline: havishtrivedi12@gmail.com is present in DEFAULT_NOTIFICATION_EMAILS', () => {
+  assert.ok(DEFAULT_NOTIFICATION_EMAILS.includes('havishtrivedi12@gmail.com'));
+  assert.equal(DEFAULT_NOTIFICATION_EMAILS.length, 1);
 });
 
-test('emailPipeline: buildNotificationRecipientList always returns both recipients without duplicates', () => {
+test('emailPipeline: buildNotificationRecipientList always returns havishtrivedi12@gmail.com without duplicates', () => {
   const list = buildNotificationRecipientList(undefined);
-  assert.ok(list.includes('akshatsrivastava472@gmail.com'));
-  assert.ok(list.includes('rasmitac4@gmail.com'));
-  assert.equal(list.length, 2);
+  assert.ok(list.includes('havishtrivedi12@gmail.com'));
+  assert.equal(list.length, 1);
 
-  // With an extra teacher email, both defaults still present plus extra
+  // With an extra teacher email, both still present plus extra
   const withTeacher = buildNotificationRecipientList('teacher@school.edu');
-  assert.ok(withTeacher.includes('akshatsrivastava472@gmail.com'));
-  assert.ok(withTeacher.includes('rasmitac4@gmail.com'));
+  assert.ok(withTeacher.includes('havishtrivedi12@gmail.com'));
   assert.ok(withTeacher.includes('teacher@school.edu'));
-  assert.equal(withTeacher.length, 3);
+  assert.equal(withTeacher.length, 2);
 
   // Duplicate teacher email should not be added twice
-  const dup = buildNotificationRecipientList('akshatsrivastava472@gmail.com');
-  assert.equal(dup.length, 2);
+  const dup = buildNotificationRecipientList('havishtrivedi12@gmail.com');
+  assert.equal(dup.length, 1);
 });
 
 test('emailPipeline: resolveEmailJsConfig correctly reports unconfigured when no EmailJS credentials', () => {
@@ -150,8 +147,7 @@ test('emailPipeline: buildEmailJsParams populates all required EmailJS template 
   });
 
   // Recipient field contains both default recipients
-  assert.ok(params.to_email.includes('akshatsrivastava472@gmail.com'));
-  assert.ok(params.to_email.includes('rasmitac4@gmail.com'));
+  assert.ok(params.to_email.includes('havishtrivedi12@gmail.com'));
 
   // All required template placeholders are present as params
   assert.equal(params.visitor_name, 'Test Visitor');

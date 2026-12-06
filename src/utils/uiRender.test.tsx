@@ -21,7 +21,7 @@ test('WelcomeIntro renders welcome heading and school name', () => {
   assert.ok(html.includes('Lakshmipat Singhania Public School'));
 });
 
-test('VisitorFeedbackView renders both star systems, custom written review, and bottom dual bar graphs', () => {
+test('VisitorFeedbackView renders both star systems and custom written review', () => {
   const settings = getDefaultExhibitionSettings();
   const html = renderToStaticMarkup(
     <VisitorFeedbackView settings={settings} loadingSettings={false} />,
@@ -31,9 +31,6 @@ test('VisitorFeedbackView renders both star systems, custom written review, and 
   assert.ok(html.includes('2. Project Review'));
   assert.ok(html.includes('3. Overall impression'));
   assert.ok(html.includes('4. Custom Written Review'));
-  assert.ok(html.includes('Exhibition Star Rating Breakdown'));
-  assert.ok(html.includes('behaviour-bar-graph-card'));
-  assert.ok(html.includes('project-bar-graph-card'));
 });
 
 test('LiveRatingGraphs updates displayed counts and averages accurately from stats', () => {
