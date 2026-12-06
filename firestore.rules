@@ -1,0 +1,404 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUid(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Authorized Science Teacher Admin check:
+    // Strictly requires verified email AND either bootstrapped project owner email
+    // or explicit entry in /admins/{uid}.
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'dhwanimanan@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+
+    function isValidCategory(category) {
+      return category is string && category in ['Excellent', 'Good', 'Average', 'Needs Improvement'];
+    }
+
+    function isValidEmailStatus(status) {
+      return status is string && status in ['pending', 'sent', 'failed', 'unconfigured'];
+    }
+
+    function isValidStarRating(val) {
+      return val is int && val >= 1 && val <= 5;
+    }
+
+    function isValidFeedbackBase(data, feedbackId) {
+      return data.feedbackId is string
+        && data.feedbackId == feedbackId
+        && data.feedbackId.size() >= 6
+        && data.feedbackId.size() <= 64
+        && data.feedbackId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.projectName is string
+        && data.projectName.size() >= 1
+        && data.projectName.size() <= 140
+        && data.schoolName is string
+        && data.schoolName.size() >= 1
+        && data.schoolName.size() <= 140
+        && isValidStarRating(data.rating)
+        && (!('behaviourRating' in data) || isValidStarRating(data.behaviourRating))
+        && (!('projectRating' in data) || isValidStarRating(data.projectRating))
+        && isValidCategory(data.category)
+        && data.comment is string
+        && data.comment.size() >= 3
+        && data.comment.size() <= 1500
+        && data.visitorName is string
+        && data.visitorName.size() <= 80
+        && isValidEmailStatus(data.emailStatus)
+        && (!('emailError' in data) || (data.emailError is string && data.emailError.size() <= 300));
+    }
+
+    function isValidFeedbackCreate(data, feedbackId) {
+      return data.keys().hasAll([
+          'feedbackId',
+          'projectName',
+          'schoolName',
+          'rating',
+          'behaviourRating',
+          'projectRating',
+          'category',
+          'comment',
+          'visitorName',
+          'emailStatus',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'feedbackId',
+          'projectName',
+          'schoolName',
+          'rating',
+          'behaviourRating',
+          'projectRating',
+          'category',
+          'comment',
+          'visitorName',
+          'emailStatus',
+          'createdAt'
+        ])
+        && isValidFeedbackBase(data, feedbackId)
+        && isValidStarRating(data.behaviourRating)
+        && isValidStarRating(data.projectRating)
+        && data.emailStatus == 'pending'
+        && data.createdAt == request.time;
+    }
+
+    function isValidFeedbackAdminUpdate(data, feedbackId) {
+      return data.keys().hasAll([
+          'feedbackId',
+          'projectName',
+          'schoolName',
+          'rating',
+          'category',
+          'comment',
+          'visitorName',
+          'emailStatus',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'feedbackId',
+          'projectName',
+          'schoolName',
+          'rating',
+          'behaviourRating',
+          'projectRating',
+          'category',
+          'comment',
+          'visitorName',
+          'emailStatus',
+          'emailError',
+          'createdAt',
+          'emailLastAttemptAt'
+        ])
+        && isValidFeedbackBase(data, feedbackId)
+        && (!('emailLastAttemptAt' in data) || data.emailLastAttemptAt == request.time);
+    }
+
+    function isValidStarCountsMap(m) {
+      return m is map
+        && m.keys().hasAll(['1', '2', '3', '4', '5'])
+        && m.keys().hasOnly(['1', '2', '3', '4', '5'])
+        && m['1'] is int && m['1'] >= 0
+        && m['2'] is int && m['2'] >= 0
+        && m['3'] is int && m['3'] >= 0
+        && m['4'] is int && m['4'] >= 0
+        && m['5'] is int && m['5'] >= 0;
+    }
+
+    function mapTotal(m) {
+      return m['1'] + m['2'] + m['3'] + m['4'] + m['5'];
+    }
+
+    function mapWeightedSum(m) {
+      return m['1'] + m['2'] * 2 + m['3'] * 3 + m['4'] * 4 + m['5'] * 5;
+    }
+
+    function isNonDecreasingMap(nextMap, prevMap) {
+      return nextMap['1'] >= prevMap['1']
+        && nextMap['2'] >= prevMap['2']
+        && nextMap['3'] >= prevMap['3']
+        && nextMap['4'] >= prevMap['4']
+        && nextMap['5'] >= prevMap['5'];
+    }
+
+    function isValidPublicStatsShape(data) {
+      return data.keys().hasAll([
+          'totalCount',
+          'behaviourSum',
+          'projectSum',
+          'behaviourCounts',
+          'projectCounts',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'totalCount',
+          'behaviourSum',
+          'projectSum',
+          'behaviourCounts',
+          'projectCounts',
+          'updatedAt'
+        ])
+        && data.totalCount is int && data.totalCount >= 0
+        && data.behaviourSum is int && data.behaviourSum >= 0
+        && data.projectSum is int && data.projectSum >= 0
+        && isValidStarCountsMap(data.behaviourCounts)
+        && isValidStarCountsMap(data.projectCounts)
+        && mapTotal(data.behaviourCounts) == data.totalCount
+        && mapTotal(data.projectCounts) == data.totalCount
+        && data.behaviourSum == mapWeightedSum(data.behaviourCounts)
+        && data.projectSum == mapWeightedSum(data.projectCounts)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidEmailReceipt(data, feedbackId) {
+      return data.keys().hasAll(['feedbackId', 'status', 'errorMessage', 'createdAt'])
+        && data.keys().hasOnly(['feedbackId', 'status', 'errorMessage', 'createdAt'])
+        && data.feedbackId is string
+        && data.feedbackId == feedbackId
+        && data.feedbackId.size() >= 6
+        && data.feedbackId.size() <= 64
+        && data.feedbackId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status is string
+        && data.status in ['sent', 'failed', 'unconfigured']
+        && data.errorMessage is string
+        && data.errorMessage.size() <= 300
+        && data.createdAt == request.time;
+    }
+
+    function isValidExhibitionSettings(data) {
+      return data.keys().hasAll([
+          'schoolName',
+          'exhibitionTitle',
+          'welcomeMessage',
+          'projectName',
+          'stallNumber',
+          'deployedUrl',
+          'emailjsServiceId',
+          'emailjsTemplateId',
+          'emailjsPublicKey',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolName',
+          'exhibitionTitle',
+          'welcomeMessage',
+          'projectName',
+          'stallNumber',
+          'deployedUrl',
+          'emailjsServiceId',
+          'emailjsTemplateId',
+          'emailjsPublicKey',
+          'updatedAt'
+        ])
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 140
+        && data.exhibitionTitle is string && data.exhibitionTitle.size() >= 1 && data.exhibitionTitle.size() <= 140
+        && data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 500
+        && data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 140
+        && data.stallNumber is string && data.stallNumber.size() <= 40
+        && data.deployedUrl is string && data.deployedUrl.size() <= 300
+        && data.emailjsServiceId is string && data.emailjsServiceId.size() <= 120
+        && data.emailjsTemplateId is string && data.emailjsTemplateId.size() <= 120
+        && data.emailjsPublicKey is string && data.emailjsPublicKey.size() <= 120
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminPrivateConfig(data) {
+      return data.keys().hasAll(['teacherEmail', 'teacherName', 'updatedAt'])
+        && data.keys().hasOnly(['teacherEmail', 'teacherName', 'updatedAt'])
+        && data.teacherEmail is string && data.teacherEmail.size() <= 160
+        && data.teacherName is string && data.teacherName.size() <= 100
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && data.uid is string && data.uid == uid && isValidUid(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // 1. Visitor Feedback Collection:
+    //    - Public visitors: CREATE ONLY (no login required, strictly schema-validated).
+    //    - Science Teacher Admin: GET, LIST, UPDATE (email delivery status only), DELETE.
+    match /feedback/{feedbackId} {
+      allow create: if isValidId(feedbackId)
+        && isValidFeedbackCreate(incoming(), feedbackId);
+
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow update: if isValidId(feedbackId)
+        && isValidFeedbackAdminUpdate(incoming(), feedbackId)
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['emailStatus', 'emailError', 'emailLastAttemptAt'])
+        && incoming().feedbackId == existing().feedbackId
+        && incoming().projectName == existing().projectName
+        && incoming().schoolName == existing().schoolName
+        && incoming().rating == existing().rating
+        && (!('behaviourRating' in existing()) || incoming().behaviourRating == existing().behaviourRating)
+        && (!('projectRating' in existing()) || incoming().projectRating == existing().projectRating)
+        && incoming().category == existing().category
+        && incoming().comment == existing().comment
+        && incoming().visitorName == existing().visitorName
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // 2. Email Delivery Receipts:
+    //    - Created once immediately after visitor feedback is saved and EmailJS runs.
+    //    - Requires parent /feedback/{feedbackId} to exist (no orphan spam).
+    //    - Readable and deletable ONLY by Science Teacher Admin.
+    match /emailReceipts/{feedbackId} {
+      allow create: if isValidId(feedbackId)
+        && isValidEmailReceipt(incoming(), feedbackId)
+        && exists(/databases/$(database)/documents/feedback/$(feedbackId));
+
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // 3. Public Exhibition Settings (zero PII):
+    //    - GET allowed publicly so QR visitors see School Name, Project Name, Welcome Message.
+    //    - LIST denied; CREATE/UPDATE admin-only.
+    match /settings/public {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isValidExhibitionSettings(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // 4. Private Teacher Email Configuration (PII isolated):
+    //    - Strictly Admin-only read and write.
+    match /settings/emailConfig {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create, update: if isValidAdminPrivateConfig(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    // 5. Authorized Admin Allowlist:
+    //    - Only existing Admins can add/list/remove admins.
+    //    - Signed-in users may only check their own document ID.
+    match /admins/{uid} {
+      allow get: if isValidUid(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidUid(uid) && isValidAdminUser(incoming(), uid) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidUid(uid) && isAdmin();
+    }
+
+    // 6. Public Aggregated Star Rating Counts (zero PII):
+    //    - Powers the live-updating Students Behaviour & Project Review bar graphs at the bottom of the webpage.
+    //    - GET allowed publicly; LIST and DELETE denied.
+    //    - Visitors may only increment totalCount by +1 with exact single-star bucket deltas; Admins may resync.
+    match /stats/ratings {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidPublicStatsShape(incoming())
+        && (isAdmin() || incoming().totalCount == 1);
+      allow update: if isValidPublicStatsShape(incoming())
+        && (
+          isAdmin() || (
+            incoming().totalCount == existing().totalCount + 1
+            && isNonDecreasingMap(incoming().behaviourCounts, existing().behaviourCounts)
+            && isNonDecreasingMap(incoming().projectCounts, existing().projectCounts)
+          )
+        );
+      allow delete: if false;
+    }
+
+    // 7. Public Customer Reviews (e-commerce style):
+    //    - Created automatically when a visitor submits feedback.
+    //    - Publicly readable so other visitors can see customer reviews.
+    //    - Contains sanitized comment, star ratings, visitor name, and date only.
+    //    - CREATE allowed for valid review payloads linked to a feedback submission.
+    match /reviews/{reviewId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isValidId(reviewId)
+        && reviewId is string
+        && reviewId.size() >= 6
+        && reviewId.size() <= 64
+        && reviewId.matches('^[a-zA-Z0-9_\\-]+$')
+        && incoming().reviewId is string
+        && incoming().reviewId == reviewId
+        && incoming().comment is string
+        && incoming().comment.size() >= 1
+        && incoming().comment.size() <= 1500
+        && incoming().visitorName is string
+        && incoming().visitorName.size() <= 80
+        && isValidStarRating(incoming().behaviourRating)
+        && isValidStarRating(incoming().projectRating)
+        && isValidCategory(incoming().category)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+  }
+}

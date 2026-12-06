@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lsps-feedback.netlify.app/sitemap.xml

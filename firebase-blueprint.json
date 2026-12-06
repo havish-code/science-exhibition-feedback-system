@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "A single visitor feedback submission collected during the School Science Exhibition.",
+      "type": "object",
+      "properties": {
+        "feedbackId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique human-readable feedback reference ID matching the document ID."
+        },
+        "projectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Preconfigured Science Exhibition project name at the time of submission."
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "School name at the time of submission."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Overall summary star rating from 1 to 5."
+        },
+        "behaviourRating": {
+          "type": "integer",
+          "description": "Students Behaviour star rating from 1 to 5."
+        },
+        "projectRating": {
+          "type": "integer",
+          "description": "Project Review star rating from 1 to 5."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Excellent", "Good", "Average", "Needs Improvement"],
+          "description": "Overall exhibition feedback category."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1500,
+          "description": "Sanitized written feedback comment from the visitor."
+        },
+        "visitorName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional visitor display name; empty string if anonymous."
+        },
+        "emailStatus": {
+          "type": "string",
+          "enum": ["pending", "sent", "failed", "unconfigured"],
+          "description": "EmailJS teacher notification delivery status."
+        },
+        "emailError": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional error details recorded if email delivery failed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the feedback was created."
+        },
+        "emailLastAttemptAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest admin email retry attempt."
+        }
+      },
+      "required": [
+        "feedbackId",
+        "projectName",
+        "schoolName",
+        "rating",
+        "behaviourRating",
+        "projectRating",
+        "category",
+        "comment",
+        "visitorName",
+        "emailStatus",
+        "createdAt"
+      ]
+    },
+    "EmailReceipt": {
+      "title": "EmailReceipt",
+      "description": "One-time client EmailJS delivery receipt linked to a feedback submission.",
+      "type": "object",
+      "properties": {
+        "feedbackId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference to the parent feedback document ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "failed", "unconfigured"],
+          "description": "Outcome of the initial visitor-triggered EmailJS request."
+        },
+        "errorMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Short diagnostic message if EmailJS delivery did not succeed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the delivery attempt finished."
+        }
+      },
+      "required": ["feedbackId", "status", "errorMessage", "createdAt"]
+    },
+    "ExhibitionSettings": {
+      "title": "ExhibitionSettings",
+      "description": "Publicly visible School Science Exhibition branding and non-secret EmailJS identifiers.",
+      "type": "object",
+      "properties": {
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "School display name shown on the visitor form and QR poster."
+        },
+        "exhibitionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Heading for the Science Exhibition."
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Short welcome message shown to visitors."
+        },
+        "projectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Preconfigured name of the exhibition project at the stall."
+        },
+        "stallNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Optional stall or booth identifier."
+        },
+        "deployedUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Final deployed website URL encoded in the printable QR poster."
+        },
+        "emailjsServiceId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Public EmailJS Service ID for sending exhibition notifications."
+        },
+        "emailjsTemplateId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Public EmailJS Template ID for formatted feedback emails."
+        },
+        "emailjsPublicKey": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Public EmailJS key (client-safe public identifier only)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "schoolName",
+        "exhibitionTitle",
+        "welcomeMessage",
+        "projectName",
+        "stallNumber",
+        "deployedUrl",
+        "emailjsServiceId",
+        "emailjsTemplateId",
+        "emailjsPublicKey",
+        "updatedAt"
+      ]
+    },
+    "AdminPrivateConfig": {
+      "title": "AdminPrivateConfig",
+      "description": "Teacher-only private configuration containing the Science Teacher email address (isolated from public reads).",
+      "type": "object",
+      "properties": {
+        "teacherEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Designated Science Teacher email address receiving notifications."
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Science Teacher display name."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["teacherEmail", "teacherName", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Science Teacher administrator allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the authorized Science Teacher."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified Google account email of the Science Teacher."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed admin role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "PublicRatingStats": {
+      "title": "PublicRatingStats",
+      "description": "Zero-PII aggregated star rating counts for Students Behaviour and Project Review live bar graphs.",
+      "type": "object",
+      "properties": {
+        "totalCount": { "type": "integer" },
+        "behaviourSum": { "type": "integer" },
+        "projectSum": { "type": "integer" },
+        "behaviourCounts": { "type": "object" },
+        "projectCounts": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalCount", "behaviourSum", "projectSum", "behaviourCounts", "projectCounts", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Write-only for visitors (create), full read/manage for authorized Science Teacher admins."
+    },
+    "/emailReceipts/{feedbackId}": {
+      "schema": { "$ref": "#/entities/EmailReceipt" },
+      "description": "One-time EmailJS delivery status receipt created immediately after a feedback submission."
+    },
+    "/settings/public": {
+      "schema": { "$ref": "#/entities/ExhibitionSettings" },
+      "description": "Publicly readable (get only) exhibition metadata; admin-only writes; zero PII."
+    },
+    "/settings/emailConfig": {
+      "schema": { "$ref": "#/entities/AdminPrivateConfig" },
+      "description": "Admin-only private teacher email configuration; isolated from public visitor access."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Science Teacher admin allowlist."
+    },
+    "/stats/ratings": {
+      "schema": { "$ref": "#/entities/PublicRatingStats" },
+      "description": "Public zero-PII aggregate counts for live bar graphs; visitor updates constrained to exact +1 increments."
+    }
+  }
+}

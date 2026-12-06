@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Science Exhibition Visitor Feedback</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#0B1528;padding:28px 32px;color:#FFFFFF;">
+              <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#38BDF8;font-weight:600;margin-bottom:6px;">
+                {{school_name}}
+              </div>
+              <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#FFFFFF;">
+                New Science Exhibition Review Summary
+              </h1>
+              <p style="margin:8px 0 0 0;font-size:14px;color:#CBD5E1;">
+                Project: <strong style="color:#FFFFFF;">{{project_name}}</strong>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;margin-bottom:24px;">
+                <tr>
+                  <td style="padding:16px 20px;border-bottom:1px solid #E2E8F0;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:4px;">Students Behaviour</span>
+                    <span style="font-size:18px;color:#0891B2;letter-spacing:2px;font-weight:700;">{{behaviour_stars_visual}}</span>
+                    <span style="font-size:14px;color:#0F172A;font-weight:600;margin-left:8px;">({{behaviour_rating}})</span>
+                  </td>
+                  <td style="padding:16px 20px;border-bottom:1px solid #E2E8F0;text-align:right;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:4px;">Project Review</span>
+                    <span style="font-size:18px;color:#2563EB;letter-spacing:2px;font-weight:700;">{{project_stars_visual}}</span>
+                    <span style="font-size:14px;color:#0F172A;font-weight:600;margin-left:8px;">({{project_rating}})</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px;border-bottom:1px solid #E2E8F0;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:2px;">Overall Impression</span>
+                    <span style="font-size:14px;color:#0F172A;font-weight:700;">{{feedback_category}}</span>
+                  </td>
+                  <td style="padding:14px 20px;border-bottom:1px solid #E2E8F0;text-align:right;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:2px;">Overall Rating</span>
+                    <span style="font-size:14px;color:#0F172A;font-weight:600;">{{rating_stars_visual}} ({{star_rating}})</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:2px;">Visitor Name</span>
+                    <span style="font-size:14px;color:#0F172A;font-weight:600;">{{visitor_name}}</span>
+                  </td>
+                  <td style="padding:14px 20px;text-align:right;">
+                    <span style="font-size:12px;color:#64748B;display:block;margin-bottom:2px;">Submitted On</span>
+                    <span style="font-size:13px;color:#334155;">{{submitted_at}}</span>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="margin-bottom:24px;">
+                <div style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">
+                  Custom Written Review
+                </div>
+                <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;font-size:15px;line-height:1.6;color:#1E293B;white-space:pre-wrap;">{{comments}}</div>
+              </div>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #E2E8F0;padding-top:16px;">
+                <tr>
+                  <td style="font-size:12px;color:#64748B;">
+                    Reference ID: <span style="font-family:monospace;color:#0F172A;font-weight:600;">{{feedback_id}}</span>
+                  </td>
+                  <td align="right" style="font-size:12px;color:#64748B;">
+                    Created by Havish Trivedi
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "Science Exhibition Feedback System",
+  "description": "Mobile-first QR feedback collection system, real-time analytics dashboard, and EmailJS notification workflow for a school Science Exhibition.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
